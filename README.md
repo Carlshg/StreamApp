@@ -11,7 +11,28 @@ docker compose up -d --wait db
 ./mvnw spring-boot:run
 ```
 
-Unter Windows verwende `mvnw.cmd spring-boot:run`. Standardadresse ist [localhost:8080/api/catalog](http://localhost:8080/api/catalog). Ohne Token zeigt die App den lokalen Demokatalog. Mit Token kommen Suche, Filmdetails und Anbieter von TMDB. Fehler des externen Dienstes werden an das Frontend gemeldet. Antworten werden für 30 Minuten zwischengespeichert.
+Unter Windows in PowerShell, bei laufendem Docker Desktop und aus dem Backend-Ordner:
+
+```powershell
+docker compose up -d --wait db
+.\mvnw.cmd spring-boot:run
+```
+
+Das Backend verwendet Maven (`pom.xml`). Die npm-Befehle gehören in das separate Frontend-Repo mit der `package.json`.
+
+Standardadresse ist [localhost:8080/api/catalog](http://localhost:8080/api/catalog). Ohne Token zeigt die App den lokalen Demokatalog. Mit Token kommen Suche, Filmdetails und Anbieter von TMDB. Fehler des externen Dienstes werden an das Frontend gemeldet. Antworten werden für 30 Minuten zwischengespeichert.
+
+### Wenn Hibernate beim Start keine JDBC-Metadaten erhält
+
+Suche im Backend-Log oberhalb von `Unable to determine Dialect without JDBC metadata` nach der ersten `org.postgresql.util.PSQLException`. Bei lokal gestartetem Spring Boot ist die Standardadresse `jdbc:postgresql://localhost:5432/streamapp`.
+
+| Erste Meldung | Nächster Schritt |
+| --- | --- |
+| `Connection refused` | Im Backend-Ordner `docker compose up -d --wait db` ausführen. `docker compose ps db` zeigt den veröffentlichten Port und den Status. Sobald der Dienst als `healthy` erscheint, Spring Boot starten. |
+| `password authentication failed` | `POSTGRES_USER` und `POSTGRES_PASSWORD` mit dem tatsächlich eingerichteten PostgreSQL-Konto abgleichen. Bei einem vorhandenen Volume gilt das zuletzt in PostgreSQL gesetzte Passwort. |
+| `database … does not exist` | Den Datenbanknamen am Ende von `DATABASE_URL` prüfen. Compose legt bei der ersten Initialisierung `streamapp` an. |
+
+Wenn Compose den Dienst als `unhealthy` meldet, zeigt `docker compose logs --tail=40 db` die PostgreSQL-Meldungen. Bei einem eigenen PostgreSQL-Server prüfe stattdessen dessen Dienststatus und Verbindungsdaten.
 
 ## Daten und Konten
 
