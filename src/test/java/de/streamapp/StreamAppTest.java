@@ -1,6 +1,7 @@
 package de.streamapp;
 
 import com.sun.net.httpserver.HttpServer;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import jakarta.servlet.http.Cookie;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -17,10 +18,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties={"spring.datasource.url=jdbc:sqlite::memory:", "tmdb.token=test-token"})
+@SpringBootTest(properties="tmdb.token=test-token")
 @AutoConfigureMockMvc
 class StreamAppTest {
     static HttpServer upstream;
+    static EmbeddedPostgres database;
     static final AtomicInteger providerCalls = new AtomicInteger();
     @Autowired MockMvc api;
     @Autowired UserRepository users;
@@ -28,6 +30,10 @@ class StreamAppTest {
 
     @DynamicPropertySource
     static void tmdb(DynamicPropertyRegistry registry) throws Exception {
+        database = EmbeddedPostgres.builder().setServerConfig("unix_socket_directories", "").start();
+        registry.add("spring.datasource.url", () -> database.getJdbcUrl("postgres", "postgres"));
+        registry.add("spring.datasource.username", () -> "postgres");
+        registry.add("spring.datasource.password", () -> "");
         upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         upstream.createContext("/3/", exchange -> {
             String path = exchange.getRequestURI().getPath();
@@ -62,7 +68,10 @@ class StreamAppTest {
         upstream.start();
         registry.add("tmdb.base-url", () -> "http://127.0.0.1:" + upstream.getAddress().getPort() + "/3");
     }
-    @AfterAll static void stop() { upstream.stop(0); }
+    @AfterAll static void stop() throws Exception {
+        if (upstream != null) upstream.stop(0);
+        if (database != null) database.close();
+    }
 
     @Test void registrationLoginAndIsolation() throws Exception {
         String body = """
@@ -87,7 +96,34 @@ class StreamAppTest {
         api.perform(post("/api/auth/login").contentType("application/json").content(body)).andExpect(status().isOk());
     }
 
-    @Test void tmdbSearchDetailsProvidersAndCountryPreview() throws Exception {
+    @Test void watchlistsArePrivateAndUpdatesAreIdempotent() throws Exception {
+        String list = "/api/watchlist";
+        String film = list + "/blaue-stunde";
+        api.perform(get(list)).andExpect(status().isUnauthorized());
+        api.perform(put(film)).andExpect(status().isUnauthorized());
+        api.perform(delete(film)).andExpect(status().isUnauthorized());
+        var first = register("first@example.org");
+        var second = register("second@example.org");
+        api.perform(put(film).session(first)).andExpect(status().isNoContent());
+        api.perform(put(film).session(first)).andExpect(status().isNoContent());
+        api.perform(delete(film).session(second)).andExpect(status().isNoContent());
+        api.perform(get(list).session(second)).andExpect(jsonPath("$.length()").value(0));
+        api.perform(get(list).session(first).param("lang","en"))
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].title").value("Blue Hour"));
+        api.perform(put(list + "/unknown").session(first)).andExpect(status().isNotFound());
+        api.perform(delete(film).session(first)).andExpect(status().isNoContent());
+        api.perform(get(list).session(first)).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    private MockHttpSession register(String email) throws Exception {
+        String body = """
+                {"email":"%s","name":"Lena","password":"eight-chars-42"}
+                """.formatted(email);
+        return (MockHttpSession) api.perform(post("/api/auth/register").contentType("application/json").content(body))
+                .andExpect(status().isCreated()).andReturn().getRequest().getSession(false);
+    }
+
+    @Test void tmdbSearchDetailsProvidersAndDiscovery() throws Exception {
         api.perform(get("/api/catalog").param("q","Night & Day").param("lang","en"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.movies[0].title").value("Night"))
                 .andExpect(jsonPath("$.movies[0].posterUrl").value("https://image.tmdb.org/t/p/w500/night.jpg"));
@@ -100,8 +136,8 @@ class StreamAppTest {
         assertEquals(1, providerCalls.get());
         api.perform(get("/api/movies").param("ids","tmdb-42").param("lang","en"))
                 .andExpect(jsonPath("$[0].title").value("Night"));
-        api.perform(get("/api/countries/AT/movies").param("lang","en"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+        api.perform(get("/api/catalog").param("country","AT").param("lang","en"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.movies[0].id").value("tmdb-42"));
         api.perform(get("/api/catalog").param("q","rate-limit")).andExpect(status().isServiceUnavailable());
         api.perform(get("/api/catalog").param("country","XX")).andExpect(status().isBadRequest());
     }

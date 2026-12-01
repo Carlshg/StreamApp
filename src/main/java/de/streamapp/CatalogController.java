@@ -3,6 +3,8 @@ package de.streamapp;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.*;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -11,9 +13,13 @@ import org.springframework.web.server.ResponseStatusException;
 class CatalogController {
     private final MovieStore store;
     private final TmdbClient tmdb;
-    CatalogController(MovieStore store, TmdbClient tmdb) { this.store = store; this.tmdb = tmdb; }
+    private final Watchlist watchlist;
+    CatalogController(MovieStore store, TmdbClient tmdb, Watchlist watchlist) {
+        this.store = store;
+        this.tmdb = tmdb;
+        this.watchlist = watchlist;
+    }
     record Page(List<Movie.View> movies, int pages, String source) {}
-    record Preview(List<Movie.View> movies, Integer total, String source) {}
 
     @GetMapping("/catalog")
     Page page(@RequestParam(defaultValue="") String q, @RequestParam(defaultValue="DE") String country,
@@ -66,15 +72,23 @@ class CatalogController {
         return store.saveDetails(detail, offers, country, lang);
     }
 
-    @GetMapping("/countries/{country}/movies")
-    Preview preview(@PathVariable String country, @RequestParam(defaultValue="de") String lang) {
-        var first = page("", country, lang, 1);
-        Map<String,Movie.View> unique = new LinkedHashMap<>();
-        for (Movie.View movie : first.movies())
-            if (tmdb.enabled() || !movie.offers().isEmpty()) unique.put(movie.id(), movie);
-        if (tmdb.enabled() && first.pages() > 1)
-            for (Movie.View movie : page("", country, lang, 2).movies()) unique.putIfAbsent(movie.id(), movie);
-        return new Preview(unique.values().stream().limit(5).toList(), unique.isEmpty() ? null : unique.size(), first.source());
+    @GetMapping("/watchlist")
+    ResponseEntity<List<Movie.View>> watchlist(@SessionAttribute(value="userId", required=false) String userId,
+            @RequestParam(defaultValue="DE") String country, @RequestParam(defaultValue="de") String lang) {
+        var items = movies("", country, lang, watchlist.ids(userId));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(items);
+    }
+
+    @PutMapping("/watchlist/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void save(@SessionAttribute(value="userId", required=false) String userId, @PathVariable String id) {
+        watchlist.update(userId, id, true);
+    }
+
+    @DeleteMapping("/watchlist/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void remove(@SessionAttribute(value="userId", required=false) String userId, @PathVariable String id) {
+        watchlist.update(userId, id, false);
     }
 
     private String validate(String country, String lang) {
