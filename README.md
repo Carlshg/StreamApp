@@ -1,33 +1,39 @@
 # StreamApp · Backend
 
-Kleine Express-API für Filme, regionale Streaming-Angebote und Browserprofile. SQLite speichert die Daten in einer Datei. Sechs fiktive Filme mit deutschen und englischen Texten sind beim ersten Start verfügbar.
+Spring Boot, Spring Data JPA und SQLite. Filme und Benutzerkonten liegen in einer lokalen Datenbank. Das [Frontend](https://github.com/Carlshg/StreamApp-FrontEnd) verwendet die API unter `/api`.
 
-## Lokal starten
+## Starten
 
-Du brauchst Node.js ab Version 24. Führe im Repo-Ordner aus:
+Du brauchst ein JDK ab Version 21. Hinterlege für echte Filmdaten den **API Read Access Token** aus deinen [TMDB-Kontoeinstellungen](https://www.themoviedb.org/settings/api) als `TMDB_READ_TOKEN` im Backend-Prozess oder in der lokalen Datei `.env`. Dafür kannst du `.env.example` nach `.env` kopieren. Starte dann im Repo-Ordner:
 
 ```sh
-npm ci
-npm start
+./mvnw spring-boot:run
 ```
 
-Der Katalog ist unter [localhost:8080/api/movies](http://localhost:8080/api/movies) erreichbar. Starte die [React-Oberfläche](https://github.com/Carlshg/StreamApp-FrontEnd) in einem zweiten Terminal. Für die Entwicklung lädt `npm run dev` den Server nach Codeänderungen neu. `npm test` prüft die API mit einer eigenen Datenbank.
+Unter Windows verwende `mvnw.cmd spring-boot:run`. Standardadresse ist [localhost:8080/api/catalog](http://localhost:8080/api/catalog). Ohne Token zeigt die App den lokalen Demokatalog. Mit Token kommen Suche, Ländervorschau, Filmdetails und Anbieter von TMDB. Fehler des externen Dienstes werden an das Frontend gemeldet. Antworten werden für 30 Minuten zwischengespeichert.
 
-## API
+## Daten und Konten
 
-| Methode | Pfad | Ergebnis |
+- Das JPA-Modell `User` liegt in `user_accounts` mit eigener ID, eindeutiger E-Mail-Adresse, Anzeigename und gesalzenem PBKDF2-Passworthash. Registrierung meldet direkt an. Eine serverseitige Sitzung und ein HttpOnly-Cookie halten die Anmeldung bis zur Abmeldung, zum Timeout (2 Stunden Inaktivität) oder zum Serverneustart. Das Konto bleibt gespeichert.
+- `Movie` verwaltet Filmdaten, Übersetzungen und regionale Angebote über JPA. `MovieRepository` und `UserRepository` übernehmen die Datenbankzugriffe. Hibernate legt die Tabellen beim Start an. Abgerufene Filme behalten ihre TMDB-ID im Format `tmdb-42`.
+- Standarddatei ist `data/streamapp.sqlite`. Eine bestehende SQLite-Datei der Express-Version kann weiterverwendet werden. Ihre Filme und lokalen Watchlist-IDs bleiben lesbar. Alte anonyme Browserprofile hatten keine Anmeldedaten. Für ein persönliches Konto ist eine Registrierung erforderlich.
+- Optional sind `DATABASE_PATH`, `PORT` und `COOKIE_SECURE=true` für HTTPS konfigurierbar. Der Token gehört ausschließlich in die Serverumgebung.
+
+## Endpunkte
+
+| Methode | Pfad | Zweck |
 | --- | --- | --- |
-| GET | `/api/movies?q=blue&lang=en&country=AT` | Titelsuche in der gewählten Sprache, mit Angeboten im gewählten Land |
-| GET | `/api/movies/blaue-stunde?country=DE&lang=de` | Filmdetails und regionale Angebote |
-| GET | `/api/countries/DE/movies?lang=en` | Bis zu fünf Filme und Gesamtzahl unterschiedlicher erfasster Filme |
-| GET | `/api/users/me` | Anzeigename des aktuellen Browserprofils, sonst HTTP 204 |
-| PUT | `/api/users/me` | Profil anlegen oder umbenennen, z. B. mit dem JSON-Body `{"name":"Lena"}` |
+| POST | `/api/auth/register` | Konto mit `email`, `name`, `password` (8–128 Zeichen) erstellen |
+| POST | `/api/auth/login` | Mit E-Mail und Passwort anmelden |
+| DELETE | `/api/auth/session` | Sitzung beenden |
+| GET / PUT | `/api/users/me` | Eigenes Konto lesen bzw. Anzeigenamen ändern. GET liefert Gästen HTTP 204. |
+| GET | `/api/catalog?q=Arrival&lang=de&country=DE&page=1` | Paginierte Suche, bei leerer Suche regionale Empfehlungen |
+| GET | `/api/movies` | Erste Ergebnisse als Liste, optional gespeicherte IDs als kommaseparierter Parameter `ids` |
+| GET | `/api/movies/tmdb-329865?country=AT&lang=de` | Details und regionale Abo-, Leih- und Kaufangebote |
+| GET | `/api/countries/DE/movies?lang=en` | Bis zu fünf Filme und Anzahl eindeutiger Titel auf den ersten zwei erfassten Ergebnisseiten |
 
-`lang` unterstützt `de` (Standard) und `en`. Für `country` sind `DE` (Standard), `AT` und `US` verfügbar. Fehlende Angebote ergeben eine leere Liste. Fehlen alle Angebotsdaten eines Landes, liefert die Vorschau `total: null`. Angebotsarten haben stabile Codes (`subscription`, `rent`, `buy`).
+Schreibende Anfragen mit Body verwenden `Content-Type: application/json`. Die UI unterstützt Deutsch und Englisch sowie die Angebotsländer DE, AT und US. Filmdaten stammen von TMDB, die dort verfügbaren Anbieterangaben von JustWatch.
 
-## Weiterentwickeln
+## Tests
 
-- **Filme und Anbieter** stehen in `src/demo.sql`, das Schema in `src/schema.sql`. Beide laufen beim Anlegen der Datenbank. Mit einem neuen `DATABASE_PATH` kannst du geänderte Startdaten ausprobieren. Für vorhandene Datenbanken kannst du Versionen in `src/database.js` ergänzen.
-- **Benutzer** haben einen Anzeigenamen. Ein zufälliges HttpOnly-Cookie ordnet das Profil dem Browser zu. Die Watchlist verwaltet das Frontend lokal. Unter `NODE_ENV=production` setzt die API das Cookie mit `Secure` für HTTPS.
-- **Konfiguration** über `PORT` (Standard 8080) und `DATABASE_PATH` (Standard `data/streamapp.sqlite`). Der Server lauscht lokal auf 127.0.0.1.
-- **Externe Daten** lassen sich später serverseitig anbinden. Alle mitgelieferten Filme und Anbieterzuordnungen sind Beispieldaten.
+`./mvnw test` startet Spring mit einer eigenen SQLite-Datenbank. Ein lokaler HTTP-Testserver prüft TMDB-Anfragen, Sprach- und Länderparameter, Cacheverhalten und Fehlerfälle. Die Kontotests prüfen unter anderem Registrierung, doppelte E-Mail-Adressen, Anmeldung und Abmeldung.

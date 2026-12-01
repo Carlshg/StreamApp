@@ -1,0 +1,206 @@
+[
+  {
+    "id": "blaue-stunde",
+    "year": 2022,
+    "dataAsOf": "2026-11-24",
+    "texts": {
+      "de": {
+        "title": "Blaue Stunde",
+        "genre": "Drama",
+        "description": "Als die letzte U-Bahn ausfällt, streifen eine Fotografin und ein Nachtbusfahrer bis zum Morgen durch die Stadt."
+      },
+      "en": {
+        "title": "Blue Hour",
+        "genre": "Drama",
+        "description": "When the last subway is cancelled, a photographer and a night bus driver wander through the city until dawn."
+      }
+    },
+    "offers": [
+      {
+        "country": "AT",
+        "provider": "Prime Video",
+        "kind": "subscription"
+      },
+      {
+        "country": "DE",
+        "provider": "Apple TV",
+        "kind": "rent"
+      },
+      {
+        "country": "DE",
+        "provider": "Netflix",
+        "kind": "subscription"
+      },
+      {
+        "country": "US",
+        "provider": "Apple TV",
+        "kind": "buy"
+      }
+    ]
+  },
+  {
+    "id": "die-letzte-welle",
+    "year": 2024,
+    "dataAsOf": "2026-11-24",
+    "texts": {
+      "de": {
+        "title": "Die letzte Welle",
+        "genre": "Drama",
+        "description": "Vor dem Verkauf ihres Elternhauses kehrt Mara auf eine kleine Insel zurück. Die Tonbänder ihres Vaters führen sie noch einmal hinaus aufs Meer."
+      },
+      "en": {
+        "title": "The Last Wave",
+        "genre": "Drama",
+        "description": "Before selling her childhood home, Mara returns to a small island. Her father’s tapes take her back out to sea."
+      }
+    },
+    "offers": [
+      {
+        "country": "AT",
+        "provider": "Apple TV",
+        "kind": "rent"
+      },
+      {
+        "country": "DE",
+        "provider": "Prime Video",
+        "kind": "subscription"
+      },
+      {
+        "country": "US",
+        "provider": "Prime Video",
+        "kind": "rent"
+      }
+    ]
+  },
+  {
+    "id": "hinter-den-duenen",
+    "year": 2023,
+    "dataAsOf": "2026-11-24",
+    "texts": {
+      "de": {
+        "title": "Hinter den Dünen",
+        "genre": "Roadmovie",
+        "description": "Zwei Schwestern fahren mit einem alten Lieferwagen durch die Wüste. Ihr einziger Wegweiser ist eine Postkarte ohne Absender."
+      },
+      "en": {
+        "title": "Beyond the Dunes",
+        "genre": "Road movie",
+        "description": "Two sisters cross the desert in an old van, guided only by a postcard with no return address."
+      }
+    },
+    "offers": [
+      {
+        "country": "DE",
+        "provider": "Apple TV",
+        "kind": "buy"
+      },
+      {
+        "country": "US",
+        "provider": "Prime Video",
+        "kind": "subscription"
+      }
+    ]
+  },
+  {
+    "id": "lichtjahre",
+    "year": 2025,
+    "dataAsOf": "2026-11-24",
+    "texts": {
+      "de": {
+        "title": "Lichtjahre",
+        "genre": "Science-Fiction",
+        "description": "Eine Funktechnikerin empfängt am Rand des Sonnensystems eine Nachricht in ihrer eigenen Stimme. Die Antwort würde Jahre brauchen."
+      },
+      "en": {
+        "title": "Light Years",
+        "genre": "Science fiction",
+        "description": "At the edge of the solar system, a radio technician picks up a message in her own voice. A reply would take years."
+      }
+    },
+    "offers": [
+      {
+        "country": "AT",
+        "provider": "Disney+",
+        "kind": "subscription"
+      },
+      {
+        "country": "DE",
+        "provider": "Apple TV",
+        "kind": "buy"
+      },
+      {
+        "country": "DE",
+        "provider": "Disney+",
+        "kind": "subscription"
+      },
+      {
+        "country": "US",
+        "provider": "Disney+",
+        "kind": "subscription"
+      }
+    ]
+  },
+  {
+    "id": "nordgrat",
+    "year": 2021,
+    "dataAsOf": "2026-11-24",
+    "texts": {
+      "de": {
+        "title": "Nordgrat",
+        "genre": "Abenteuer",
+        "description": "Kurz vor dem ersten Schnee bricht eine Bergführerin zum verlassenen Observatorium am Nordgrat auf. Dort brennt seit Tagen Licht."
+      },
+      "en": {
+        "title": "North Ridge",
+        "genre": "Adventure",
+        "description": "Just before the first snowfall, a mountain guide heads for an abandoned observatory. A light has been on for days."
+      }
+    },
+    "offers": [
+      {
+        "country": "AT",
+        "provider": "Netflix",
+        "kind": "subscription"
+      },
+      {
+        "country": "DE",
+        "provider": "Prime Video",
+        "kind": "rent"
+      },
+      {
+        "country": "US",
+        "provider": "Apple TV",
+        "kind": "rent"
+      }
+    ]
+  },
+  {
+    "id": "zwischen-den-baeumen",
+    "year": 2024,
+    "dataAsOf": "2026-11-24",
+    "texts": {
+      "de": {
+        "title": "Zwischen den Bäumen",
+        "genre": "Mystery",
+        "description": "Ein Kartograf vermisst ein Waldstück, durch das bald eine Straße führen soll. Jeden Morgen liegt der markierte Pfad an einer anderen Stelle."
+      },
+      "en": {
+        "title": "Between the Trees",
+        "genre": "Mystery",
+        "description": "A cartographer surveys a forest for a new road. Every morning the marked trail has moved."
+      }
+    },
+    "offers": [
+      {
+        "country": "AT",
+        "provider": "Apple TV",
+        "kind": "buy"
+      },
+      {
+        "country": "DE",
+        "provider": "Netflix",
+        "kind": "subscription"
+      }
+    ]
+  }
+]
