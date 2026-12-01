@@ -1,8 +1,2 @@
-.DS_Store
-.idea/
-*.iml
-backend/target/
-backend/data/
-frontend/node_modules/
-frontend/dist/
-frontend/test-results/
+node_modules/
+data/
